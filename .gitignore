@@ -1,0 +1,7 @@
+data-build/raw/
+data-build/sa/
+data-build/dem/
+data-build/tiles/
+data-build/out/
+__pycache__/
+*.log

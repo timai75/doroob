@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>دروب</title>
+<meta name="claude:search" content="دروب (Doroob) is an off-road map and navigation app for Saudi Arabia, in Arabic. People search wadis, peaks, dunes, camps and fuel stations, get on-device routes over desert tracks and roads, record trips, import GPX and drive a simulated route. Full-screen sand-coloured map with a side panel, like a Google Maps for desert tracks.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#9b2335">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="map" aria-label="خريطة المملكة العربية السعودية"></div>
+<div id="boot"><b>دروب</b><p>خرائط البر في المملكة</p><div class="sadu"></div><p id="boot-msg">جارٍ فتح الخريطة…</p></div>
+
+<div id="top">
+  <form id="searchbar" role="search">
+    <button type="button" id="s-back" class="ib" aria-label="رجوع" hidden></button>
+    <button type="button" id="s-menu" class="ib" aria-label="القائمة"></button>
+    <input id="q" type="search" placeholder="ابحث عن وادٍ، جبل، إحداثيات" autocomplete="off" enterkeyhint="search" aria-label="بحث">
+    <button type="button" id="s-clear" class="ib" aria-label="مسح" hidden></button>
+    <button type="button" id="s-dir" class="ib main" aria-label="الاتجاهات"></button>
+  </form>
+  <div id="chips"></div>
+</div>
+<section id="panel" hidden aria-live="polite"><button id="grip" aria-label="تكبير أو تصغير اللوحة"></button><div id="body"></div></section>
+
+<div id="ctl">
+  <button id="c-layers" aria-label="طبقات الخريطة"></button>
+  <button id="c-compass" aria-label="إعادة الخريطة إلى الشمال"></button>
+  <button id="c-3d" aria-label="عرض ثلاثي الأبعاد">3D</button>
+  <span class="grp"><button id="c-in" aria-label="تكبير"></button><button id="c-out" aria-label="تصغير"></button></span>
+  <button id="c-loc" aria-label="موقعي"></button>
+</div>
+<div id="navtop" hidden></div>
+<div id="navbot" hidden></div>
+<div id="recbar" hidden></div>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" accept=".gpx,.kml,application/gpx+xml" hidden>
+<script src="vendor/maplibre-gl.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
