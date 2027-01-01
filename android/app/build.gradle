@@ -4,7 +4,7 @@ def ks = System.getenv('DOROOB_KEYSTORE')
 android {
     namespace 'io.github.timai75.masalikalbar'
     compileSdk 36
-    defaultConfig { applicationId 'io.github.timai75.masalikalbar'; minSdk 26; targetSdk 36; versionCode 2; versionName '1.0.1'
+    defaultConfig { applicationId 'io.github.timai75.masalikalbar'; minSdk 26; targetSdk 36; versionCode 3; versionName '1.0.2'
         manifestPlaceholders = [admobAppId: admobAppId]; resValue 'string', 'admob_banner', admobBannerId }
     signingConfigs { if (ks) release { storeFile file(ks); storePassword System.getenv('DOROOB_KEYSTORE_PASSWORD'); keyAlias 'doroob'; keyPassword System.getenv('DOROOB_KEYSTORE_PASSWORD') } }
     buildTypes { release { minifyEnabled false; if (ks) signingConfig signingConfigs.release } }

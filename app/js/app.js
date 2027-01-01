@@ -66,7 +66,7 @@ function overlays() {
   add({ id: 'meas-p', type: 'circle', source: 'meas', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 6, 'circle-color': '#fff', 'circle-stroke-width': 3, 'circle-stroke-color': '#111' } });
   for (const id of ['cat', 'saved']) add({ id, type: 'symbol', source: id, layout: { 'icon-image': ['concat', 'k-', ['get', 'k']], 'icon-size': 1.1, 'icon-allow-overlap': true, 'text-field': ['get', 'n'], 'text-font': ['bold'], 'text-size': 13, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 8 }, paint: { 'text-color': opt.base === 'light' ? '#2b1e1a' : '#fff', 'text-halo-color': opt.base === 'light' ? '#fff' : '#000', 'text-halo-width': 1.6 } });
 }
-function restyle() { document.documentElement.classList.toggle('dark', opt.base === 'dark'); map.setStyle(makeStyle(opt.base, opt), { diff: false }); map.once('styledata', overlays); saveOpt(); }
+function restyle() { document.documentElement.classList.toggle('dark', opt.base === 'dark'); map.setStyle(makeStyle(opt.base, opt), { diff: false }); map.once('style.load', overlays); saveOpt(); }
 
 // ---------- الأماكن المحفوظة ----------
 const places = () => KV.get('places', []), tracks = () => KV.get('tracks', []);
@@ -417,7 +417,7 @@ async function boot() {
     map = window.__map = new ml.Map({ container: 'map', style: makeStyle(opt.base, opt), ...(cam ? { center: [cam[0], cam[1]], zoom: cam[2] } : { bounds: KSA, fitBoundsOptions: { padding: 20 } }), maxBounds: [[26, 9], [64, 39]], minZoom: 4, maxZoom: 18, maxPitch: 75, attributionControl: false, pitch: opt.terrain ? 60 : 0 });
     map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-left'); map.addControl(new ml.ScaleControl({ maxWidth: 110 }), 'bottom-left'); map.once('idle', () => { const a = $('.maplibregl-ctrl-attrib'); a?.classList.remove('maplibregl-compact-show'); a?.removeAttribute('open'); });
     map.on('error', e => console.warn(e.error?.message ?? e)); map.on('styleimagemissing', () => addImages(map)); bindUI(); $('#c-3d').classList.toggle('on', opt.terrain);
-    map.once('styledata', () => { overlays(); drawSaved(); const b = $('#boot'); b.style.opacity = 0; setTimeout(() => b.remove(), 450); const r = KV.get('rec'); if (r?.coords?.length) { startRec(r); toast('استُؤنف تسجيل رحلتك'); } if (hash) showPlace({ name: 'موقع مُشارك', kind: 'pin', p: [+hash[2], +hash[1]] }, true); });
+    map.once('style.load', () => { const b = $('#boot'); b.style.opacity = 0; setTimeout(() => b.remove(), 450); overlays(); drawSaved(); const r = KV.get('rec'); if (r?.coords?.length) { startRec(r); toast('استُؤنف تسجيل رحلتك'); } if (hash) showPlace({ name: 'موقع مُشارك', kind: 'pin', p: [+hash[2], +hash[1]] }, true); });
   } catch (e) { console.error(e); msg('تعذّر فتح الخريطة. تحقق من الاتصال ثم أعد تحميل الصفحة.'); }
 }
 boot();
