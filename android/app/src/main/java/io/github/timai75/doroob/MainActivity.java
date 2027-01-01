@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
     private GeolocationPermissions.Callback geo;
     private String geoOrigin, pending;
     private boolean trackAfter;
+    private long lastCrash = -120_000;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -78,7 +79,15 @@ public class MainActivity extends Activity {
                 } catch (ActivityNotFoundException e) { toast("لا يوجد تطبيق يفتح هذا الرابط"); }
                 return true;
             }
-            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { load(); return true; }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                v.destroy();
+                long now = SystemClock.elapsedRealtime();
+                boolean again = now - lastCrash < 120_000;
+                lastCrash = now;
+                if (!again) { load(); return true; } // غالباً نقص ذاكرة عابر
+                new AlertDialog.Builder(MainActivity.this).setMessage("توقف عرض الخريطة. أغلق التطبيقات الأخرى وحدّث «Android System WebView» ثم أعد المحاولة.").setCancelable(false).setPositiveButton("إعادة المحاولة", (x, y) -> load()).setNegativeButton("إغلاق", (x, y) -> finish()).show();
+                return true;
+            }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
@@ -132,7 +141,7 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() { web.evaluateJavascript("!!(window.__back&&window.__back())", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
     @Override protected void onResume() { super.onResume(); ads.resume(); }
     @Override protected void onPause() { ads.pause(); super.onPause(); }
-    @Override protected void onDestroy() { ads.destroy(); tts.shutdown(); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { ads.destroy(); root.removeAllViews(); tts.shutdown(); web.destroy(); super.onDestroy(); }
     private void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
 
     /** ما لا يوفره WebView: الصوت، الحفظ، المشاركة، إبقاء الشاشة، والتسجيل في الخلفية. */
