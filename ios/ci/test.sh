@@ -17,5 +17,5 @@ for i in $(seq 1 70); do sleep 4; [ -f "$F" ] && break; done
 echo "--- foreground"; cat "$F"
 xcrun simctl launch $D com.apple.mobilesafari; sleep 45; echo "--- background"; tail -1 "$F"
 xcrun simctl launch $D $ID; sleep 12; touch out/stop; xcrun simctl io $D screenshot --type=jpeg out/zz-end.jpg
-xcrun simctl spawn $D log show --last 5m --predicate 'process == "Masalik" AND eventMessage CONTAINS "MasalikAds"' | tail -4
+xcrun simctl spawn $D log show --last 10m --predicate 'process == "Masalik" AND eventMessage CONTAINS "MasalikAds"' | tail -8
 cd out && rm -f stop && ! grep -q "^FAIL" "$F"

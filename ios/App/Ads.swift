@@ -25,7 +25,8 @@ final class Ads: NSObject, BannerViewDelegate {
     func resume() {
         guard let vc else { return }
         if started { load(); return }
-        ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters()) { _ in
+        ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters()) { e in
+            NSLog("MasalikAds consent %@ canRequest=%d", e?.localizedDescription ?? "ok", ConsentInformation.shared.canRequestAds ? 1 : 0)
             ConsentForm.loadAndPresentIfRequired(from: vc) { _ in self.start() }
         }
     }
