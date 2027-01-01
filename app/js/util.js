@@ -46,7 +46,7 @@ export const KV = {
 };
 export function gpx(name, coords, wps = []) { // coords: [lon,lat,ele?,time?]
   const pt = (t, p, x = '') => `<${t} lat="${p[1]}" lon="${p[0]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}${p[3] ? `<time>${new Date(p[3]).toISOString()}</time>` : ''}${x}</${t}>`;
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Doroob" xmlns="http://www.topografix.com/GPX/1/1">\n${wps.map(w => pt('wpt', w.p, `<name>${esc(w.name)}</name>`)).join('\n')}\n${coords.length ? `<trk><name>${esc(name)}</name><trkseg>\n${coords.map(p => pt('trkpt', p)).join('\n')}\n</trkseg></trk>` : ''}\n</gpx>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Masalik Al Bar" xmlns="http://www.topografix.com/GPX/1/1">\n${wps.map(w => pt('wpt', w.p, `<name>${esc(w.name)}</name>`)).join('\n')}\n${coords.length ? `<trk><name>${esc(name)}</name><trkseg>\n${coords.map(p => pt('trkpt', p)).join('\n')}\n</trkseg></trk>` : ''}\n</gpx>`;
 }
 export function parseTrack(text) {
   const x = new DOMParser().parseFromString(text, 'application/xml'); if (x.querySelector('parsererror')) throw new Error('الملف غير صالح');

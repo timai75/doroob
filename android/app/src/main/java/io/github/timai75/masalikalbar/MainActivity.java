@@ -1,4 +1,4 @@
-package io.github.timai75.doroob;
+package io.github.timai75.masalikalbar;
 
 import android.Manifest;
 import android.app.*;
@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
         PackageInfo p = WebView.getCurrentWebViewPackage();
         int v = 0;
         try { if (p != null) v = Integer.parseInt(p.versionName.split("\\.")[0]); } catch (RuntimeException ignored) { }
-        if (v > 0 && v < 103) new AlertDialog.Builder(this).setMessage("مكوّن «Android System WebView» قديم (" + v + "). حدّثه من متجر Play ليعمل دروب.").setPositiveButton("حسناً", null).show();
+        if (v > 0 && v < 103) new AlertDialog.Builder(this).setMessage("مكوّن «Android System WebView» قديم (" + v + "). حدّثه من متجر Play ليعمل مسالك البر.").setPositiveButton("حسناً", null).show();
     }
 
     private void load() {
@@ -161,7 +161,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean canSpeak() { return ttsReady; }
         @JavascriptInterface public void hush() { tts.stop(); }
         @JavascriptInterface public void keepAwake(boolean on) { runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
-        @JavascriptInterface public void copy(String t) { runOnUiThread(() -> getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("دروب", t))); }
+        @JavascriptInterface public void copy(String t) { runOnUiThread(() -> getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("مسالك البر", t))); }
         @JavascriptInterface public void share(String t) { runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null))); }
         @JavascriptInterface public void saveFile(String name, String text) { runOnUiThread(() -> { pending = text; try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name), SAVE); } catch (ActivityNotFoundException e) { pending = null; toast("لا يوجد تطبيق ملفات"); } }); }
         @JavascriptInterface public void startTrack(boolean fresh) { if (fresh) TrackService.clear(MainActivity.this); runOnUiThread(MainActivity.this::track); }

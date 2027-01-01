@@ -1,4 +1,4 @@
-package io.github.timai75.doroob;
+package io.github.timai75.masalikalbar;
 
 import android.app.*;
 import android.content.*;
@@ -37,7 +37,7 @@ public class TrackService extends Service implements LocationListener {
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CH, "تسجيل الرحلة", NotificationManager.IMPORTANCE_LOW));
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new Notification.Builder(this, CH).setSmallIcon(R.drawable.ic_track).setContentTitle("دروب يسجّل رحلتك").setContentText("اضغط للعودة إلى الخريطة").setContentIntent(open).setOngoing(true).build();
+        Notification n = new Notification.Builder(this, CH).setSmallIcon(R.drawable.ic_track).setContentTitle("مسالك البر يسجّل رحلتك").setContentText("اضغط للعودة إلى الخريطة").setContentIntent(open).setOngoing(true).build();
         try {
             if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION); else startForeground(1, n);
             if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) { stopSelf(); return START_NOT_STICKY; }

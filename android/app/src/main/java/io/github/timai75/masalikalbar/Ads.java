@@ -1,4 +1,4 @@
-package io.github.timai75.doroob;
+package io.github.timai75.masalikalbar;
 
 import android.app.Activity;
 import android.os.SystemClock;

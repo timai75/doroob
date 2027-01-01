@@ -1,11 +1,11 @@
 [App name, max 30]
-Doroob: Saudi Off-road Maps
+Masalik: Saudi Off-road Maps
 
 [Short description, max 80]
 Offline map of Saudi desert tracks with routing, voice navigation and GPX.
 
 [Full description, max 4000]
-Doroob is a map for driving off-road in Saudi Arabia, where there is often no signal. The whole country is included in the app, so search and routing work offline from the first launch.
+Masalik Al Bar is a map for driving off-road in Saudi Arabia, where there is often no signal. The whole country is included in the app, so search and routing work offline from the first launch.
 
 • Desert tracks, wadis, dunes, mountains and reserves, with terrain, night and 3D views
 • More than 41,000 places, searchable in Arabic and English or by coordinates

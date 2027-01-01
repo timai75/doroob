@@ -6,4 +6,4 @@ http.createServer((q, r) => {
   if (p !== root && !p.startsWith(root + path.sep)) { r.writeHead(403).end(); return; }
   if (p.endsWith(path.sep) || p === root) p = path.join(p, 'index.html');
   fs.stat(p, (e, s) => { if (e || !s.isFile()) return r.writeHead(404).end(); r.writeHead(200, { 'Content-Type': T[path.extname(p).slice(1)] || 'application/octet-stream', 'Content-Length': s.size, 'Cache-Control': 'no-cache' }); fs.createReadStream(p).pipe(r); });
-}).listen(port, () => console.log(`دروب: http://localhost:${port}`));
+}).listen(port, () => console.log(`مسالك البر: http://localhost:${port}`));
