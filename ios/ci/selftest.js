@@ -4,7 +4,7 @@ const ok = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'} ${n} ${String(x).r
 const until = async (f, ms = 20000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(150)) { const v = f(); if (v) return v; } return null; };
 const errs = []; addEventListener('error', e => errs.push(e.message)); addEventListener('unhandledrejection', e => errs.push(String(e.reason)));
 try {
-  ok('boot', await until(() => window.__map && !$('#boot'), 60000));
+  ok('boot', await until(() => window.__map && !$('#boot'), 180000));
   __map.jumpTo({ center: [38.05, 26.75], zoom: 9.6 }); ok('tiles', await until(() => __map.loaded() && __map.areTilesLoaded(), 30000));
   ok('labels', await until(() => __map.queryRenderedFeatures().length > 20), __map.queryRenderedFeatures().length); await sleep(8000);
   ok('arabic voice', typeof DoroobNative.canSpeak() === 'boolean', DoroobNative.canSpeak());

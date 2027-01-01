@@ -1,6 +1,6 @@
 # دليل النشر في Google Play
 
-الحزمة: `masalik-albar-1.0.aab`. اسم الحزمة `io.github.timai75.masalikalbar`، ولا يمكن تغييره بعد أول رفع.
+الحزمة: `masalik-albar-1.0.1.aab`. اسم الحزمة `io.github.timai75.masalikalbar`، ولا يمكن تغييره بعد أول رفع.
 
 ## قبل الإطلاق للعموم
 1. **الاسم:** تأكد أن «مسالك البر» غير مستخدم في المتجر ولا مسجل علامةً تجارية.
@@ -13,7 +13,7 @@
 1. أنشئ حساب مطوّر في play.google.com/console وأكمل التحقق من الهوية.
 2. أنشئ تطبيقاً: اللغة العربية، تطبيق، مجاني.
 3. Testing > Closed testing: ارفع ملف aab. الحسابات الشخصية الجديدة تحتاج 12 مختبراً مشتركين 14 يوماً متصلة قبل طلب الإطلاق.
-4. Main store listing: النصوص من `listing-ar.txt` و`listing-en.txt`، ثم `icon-512.png` و`feature-graphic.png` ومجلد `screenshots`.
+4. Main store listing: النصوص من `listing-ar.txt` و`listing-en.txt`، ثم `icon-512.png` و`feature-graphic.png` ومجلد `screenshots` (مجلد `screenshots-ios` لـ App Store).
 5. App content: استخدم الإجابات التالية.
 
 ## إجابات App content
