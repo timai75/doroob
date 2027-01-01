@@ -15,7 +15,7 @@ try {
   $('[data-a=sim]').click(); await sleep(7000); ok('nav', document.body.classList.contains('nav'), $('#navtop').textContent); ok('back', __back() && !document.body.classList.contains('nav'));
   while (__back()); $('#s-back').hidden || $('#s-back').click();
   __map.jumpTo({ center: [46.72, 24.63], zoom: 14 }); __map.easeTo({ pitch: 0, bearing: 0, duration: 0 }); let sat = 0; __map.on('data', e => { if (e.sourceId === 'sat' && e.tile) sat++; });
-  $('#c-layers').click(); (await until(() => $('[data-a=base][data-k=sat]'))).click(); ok('satellite', await until(() => sat > 2), sat); while (__back()); await sleep(7000);
+  $('#c-layers').click(); (await until(() => $('[data-a=base][data-k=sat]'))).click(); ok('satellite', await until(() => sat > 2, 90000), sat); while (__back()); await sleep(7000);
   $('#s-menu').click(); $('[data-a=trips]').click(); (await until(() => $('[data-a=rec]'))).click(); await sleep(9000); ok('recording', $('#r-d').textContent !== '0 م', $('#r-d').textContent);
 } catch (e) { ok('script', false, e.stack || e); }
 ok('no errors', !errs.length, errs.join(' | '));

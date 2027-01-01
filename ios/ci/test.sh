@@ -18,4 +18,4 @@ echo "--- foreground"; cat "$F"
 xcrun simctl launch $D com.apple.mobilesafari; sleep 45; echo "--- background"; tail -1 "$F"
 xcrun simctl launch $D $ID; sleep 12; touch out/stop; xcrun simctl io $D screenshot --type=jpeg out/zz-end.jpg
 xcrun simctl spawn $D log show --last 5m --predicate 'process == "Masalik" AND eventMessage CONTAINS "MasalikAds"' | tail -4
-cd out && rm -f stop && ! grep -q "^FAIL" log.txt
+cd out && rm -f stop && ! grep -q "^FAIL" "$F"
