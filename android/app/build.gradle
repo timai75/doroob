@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+// التوقيع من خارج المستودع: DOROOB_KEYSTORE و DOROOB_KEYSTORE_PASSWORD
+def ks = System.getenv('DOROOB_KEYSTORE')
+android {
+    namespace 'io.github.timai75.doroob'
+    compileSdk 35
+    defaultConfig { applicationId 'io.github.timai75.doroob'; minSdk 26; targetSdk 35; versionCode 1; versionName '1.0' }
+    signingConfigs { if (ks) release { storeFile file(ks); storePassword System.getenv('DOROOB_KEYSTORE_PASSWORD'); keyAlias 'doroob'; keyPassword System.getenv('DOROOB_KEYSTORE_PASSWORD') } }
+    buildTypes { release { minifyEnabled false; if (ks) signingConfig signingConfigs.release } }
+    sourceSets { main { assets.srcDirs = ['../../app'] } } // نفس ملفات تطبيق الويب
+    androidResources { noCompress 'bin', 'woff2' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

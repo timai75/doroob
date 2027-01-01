@@ -5,3 +5,10 @@ data-build/tiles/
 data-build/out/
 __pycache__/
 *.log
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.keystore
+*.jks
+*.apk
