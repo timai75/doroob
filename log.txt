@@ -1,0 +1,49 @@
+Xcode 26.6
+Build version 17F113
+DEVICE_BUILD_OK
+153M	dd/Build/Products/Debug-iphonesimulator/Masalik.app
+149M	dd/Build/Products/Release-iphoneos/Masalik.app
+    iPhone 17 Pro (CDF303BA-CCBD-4A0B-B61C-30FBBF502EE2) (Shutdown) 
+    iPhone 17 Pro Max (8EAD6859-92EA-4677-8095-6F38CFAA90A9) (Shutdown) 
+    iPhone Air (44A4A267-B5D6-4D2D-8767-8D41E8A88A88) (Shutdown) 
+    iPhone 17 (F7222595-927A-4B7C-87BD-49F76A922A16) (Shutdown) 
+    iPhone 16e (89042458-5F7F-4E8F-8134-24571794818B) (Shutdown) 
+    iPhone 17 Pro (2D8D9F01-6CC7-4742-84BA-1765E18F126D) (Shutdown) 
+    iPhone 17 Pro Max (1DBFB82D-53E0-4A46-86F6-37DB9494E676) (Shutdown) 
+    iPhone 17e (DB08AE1A-D7E2-463C-83A7-78FF7C255904) (Shutdown) 
+    iPhone Air (9E07D847-2DBD-4E39-A521-2354F9E01BDF) (Shutdown) 
+    iPhone 17 (31AC497E-FA22-4C8A-8C13-4374BBB6CBBB) (Shutdown) 
+
+Parsed 2 waypoints
+io.github.timai75.masalikalbar: 9381
+--- foreground
+PASS boot 
+PASS tiles 
+PASS labels 124
+PASS arabic voice true
+PASS gps 
+PASS search  جبةمدينة، حائل671 كم
+PASS weather الطقسالآن 8°، رياح 2 كم/س.اليوم4° إلى 14°مطر 0%هبّات 17غداً3° إلى 16°مطر 3%هبّات 25بعد غد9° إلى 21°مطر 13%هبّات 19المصدر: Open-Meteo
+PASS route 6 س 27 د721 كمالأسرعطريق معبّد 721 كمبلا مسار 530 م
+PASS nav  2.3 كمتابع على طريق الملك عبداللهثم انعطف يساراً إلى طريق الملك فهد الفرعي
+PASS back 
+PASS satellite 5
+PASS sos text موقعك (دقة ±5 م)24.72901, 46.6000024°43'44.4"N 46°36'00.0"E
+PASS signal audioSession playback
+PASS signal off 
+PASS contact 
+PASS plan 2027-01-02T03:30
+PASS recording 140 م
+PASS no errors 
+BACKGROUND_POINTS 0
+com.apple.mobilesafari: 11697
+--- background
+BACKGROUND_POINTS 30
+io.github.timai75.masalikalbar: 9381
+Note: No display specified. Defaulting to display: E29B7DE7-9B91-45DE-87D5-4A7E4B3C5582 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/doroob/doroob/out/zz-end.jpg
+getpwuid_r did not find a match for uid 501
+Timestamp                       Thread     Type        Activity             PID    TTL  
+2027-01-01 18:59:33.820764+0000 0x8e2e     Default     0x0                  9381   0    Masalik: (Foundation) MasalikAds consent ok canRequest=1
+2027-01-01 19:00:05.995229+0000 0x8e2e     Default     0x0                  9381   0    Masalik: (Foundation) MasalikAds loaded {440, 68}
+2027-01-01 19:01:43.157860+0000 0x8e2e     Default     0x0                  9381   0    Masalik: (Foundation) MasalikAds loaded {440, 68}
