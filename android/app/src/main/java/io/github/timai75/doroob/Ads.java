@@ -42,7 +42,10 @@ class Ads {
     private void start() {
         if (started || act.isDestroyed() || !consent.canRequestAds()) return;
         started = true;
-        MobileAds.setRequestConfiguration(new RequestConfiguration.Builder().setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G).build());
+        // رقابة أبوية لكل المستخدمين: تصنيف «لجميع الأعمار» ومعاملة الأطفال (بلا إعلانات مخصصة). تُضبط قبل أي طلب إعلان.
+        MobileAds.setRequestConfiguration(new RequestConfiguration.Builder()
+            .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
+            .setTagForChildDirectedTreatment(RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_TRUE).build());
         new Thread(() -> MobileAds.initialize(act.getApplicationContext(), s -> act.runOnUiThread(this::load))).start();
     }
 
