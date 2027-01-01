@@ -15,7 +15,7 @@ SIMCTL_CHILD_SELFTEST=$PWD/ios/ci/selftest.js xcrun simctl launch $D $ID
 F=$(xcrun simctl get_app_container $D $ID data)/Documents/selftest.txt
 for i in $(seq 1 70); do sleep 4; [ -f "$F" ] && break; done
 echo "--- foreground"; cat "$F"
-xcrun simctl launch $D com.apple.mobilesafari; sleep 25; echo "--- background"; tail -1 "$F"
-xcrun simctl launch $D $ID; sleep 12; touch out/stop
+xcrun simctl launch $D com.apple.mobilesafari; sleep 45; echo "--- background"; tail -1 "$F"
+xcrun simctl launch $D $ID; sleep 12; touch out/stop; xcrun simctl io $D screenshot --type=jpeg out/zz-end.jpg
 xcrun simctl spawn $D log show --last 5m --predicate 'process == "Masalik" AND eventMessage CONTAINS "MasalikAds"' | tail -4
 cd out && rm -f stop && ! grep -q "^FAIL" log.txt

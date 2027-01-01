@@ -48,6 +48,7 @@ final class Ads: NSObject, BannerViewDelegate {
             b.adUnitID = Bundle.main.object(forInfoDictionaryKey: "AdMobBannerID") as? String
             b.rootViewController = vc
             b.delegate = self
+            NSLayoutConstraint.activate([b.widthAnchor.constraint(equalToConstant: b.adSize.size.width), b.heightAnchor.constraint(equalToConstant: b.adSize.size.height)])
             ad = b // يُضاف إلى الشاشة بعد التحميل، فالصندوق المخفي بلا أبعاد
         }
         ad?.load(Request())
