@@ -60,3 +60,5 @@ body.open #ctl{display:none}body.open #recbar{display:none}body:not(.open) #ctl{
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .maplibregl-ctrl-bottom-left{direction:ltr}.maplibregl-ctrl-attrib-inner{direction:rtl}
+#navtop b{line-height:1.35}
+@media(max-width:440px){#navbot .g{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}body.nav:not(.open) #ctl{bottom:158px}}

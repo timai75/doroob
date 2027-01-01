@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> picker;
     private GeolocationPermissions.Callback geo;
     private String geoOrigin, pending;
-    private boolean trackAfter;
+    private boolean trackAfter, alive;
     private long lastCrash = -120_000;
 
     @Override protected void onCreate(Bundle b) {
@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
         });
         checkWebView();
         load();
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
     }
 
     private void checkWebView() {
@@ -63,6 +64,7 @@ public class MainActivity extends Activity {
     private void load() {
         root.removeAllViews();
         web = new WebView(this);
+        alive = true;
         web.setBackgroundColor(getColor(R.color.brand));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setGeolocationEnabled(true);
@@ -80,6 +82,8 @@ public class MainActivity extends Activity {
                 return true;
             }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                alive = false;
+                root.removeAllViews();
                 v.destroy();
                 long now = SystemClock.elapsedRealtime();
                 boolean again = now - lastCrash < 120_000;
@@ -138,7 +142,11 @@ public class MainActivity extends Activity {
             pending = null;
         }
     }
-    @Override public void onBackPressed() { web.evaluateJavascript("!!(window.__back&&window.__back())", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
+    @Override public void onBackPressed() { back(); } // أندرويد 12 وأقدم
+    private void back() {
+        if (!alive) { moveTaskToBack(true); return; }
+        web.evaluateJavascript("!!(window.__back&&window.__back())", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
+    }
     @Override protected void onResume() { super.onResume(); ads.resume(); }
     @Override protected void onPause() { ads.pause(); super.onPause(); }
     @Override protected void onDestroy() { ads.destroy(); root.removeAllViews(); tts.shutdown(); web.destroy(); super.onDestroy(); }
