@@ -145,7 +145,10 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() { back(); } // أندرويد 12 وأقدم
     private void back() {
         if (!alive) { moveTaskToBack(true); return; }
-        web.evaluateJavascript("!!(window.__back&&window.__back())", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
+        boolean[] done = {false};
+        Runnable leave = () -> { if (!done[0]) { done[0] = true; moveTaskToBack(true); } };
+        root.postDelayed(leave, 1500); // لو علقت الصفحة يبقى زر الرجوع يعمل
+        web.evaluateJavascript("!!(window.__back&&window.__back())", r -> { if ("true".equals(r)) done[0] = true; else leave.run(); });
     }
     @Override protected void onResume() { super.onResume(); ads.resume(); }
     @Override protected void onPause() { ads.pause(); super.onPause(); }
