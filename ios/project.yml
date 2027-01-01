@@ -1,0 +1,47 @@
+name: Masalik
+options:
+  bundleIdPrefix: io.github.timai75
+  developmentLanguage: ar
+  deploymentTarget: { iOS: "16.4" }
+packages:
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads
+    majorVersion: 12.0.0
+targets:
+  Masalik:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - { path: ../app, type: folder, buildPhase: resources }
+    dependencies:
+      - { package: GoogleMobileAds }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.timai75.masalikalbar
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        OTHER_LDFLAGS: "$(inherited) -ObjC"
+        # معرّفات Google التجريبية: بلا أرباح. لنظام iOS معرّفان مختلفان عن أندرويد في AdMob.
+        ADMOB_APP_ID: ca-app-pub-3940256099942544~1458002511
+        ADMOB_BANNER_ID: ca-app-pub-3940256099942544/2435281174
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: مسالك البر
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleLocalizations: [ar]
+        LSApplicationCategoryType: public.app-category.navigation
+        UILaunchScreen: { UIColorName: Brand }
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIBackgroundModes: [location]
+        NSLocationWhenInUseUsageDescription: يُستخدم موقعك لعرضه على الخريطة وللملاحة، ولتسجيل رحلتك والشاشة مقفلة عندما تبدأ التسجيل.
+        ITSAppUsesNonExemptEncryption: false
+        GADApplicationIdentifier: "$(ADMOB_APP_ID)"
+        AdMobBannerID: "$(ADMOB_BANNER_ID)"
+        SKAdNetworkItems: [{ SKAdNetworkIdentifier: cstr6suwn9.skadnetwork }]

@@ -1,0 +1,22 @@
+# يبني تطبيق الآيفون ويفحصه على محاكي. النتيجة والصور في فرع ios-ci.
+name: iOS build and test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+permissions:
+  contents: write
+concurrency: { group: ios, cancel-in-progress: true }
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ios/ci/test.sh
+      - name: Publish results
+        if: always()
+        run: |
+          cd out && git init -q -b ios-ci && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "نتائج فحص iOS"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ios-ci

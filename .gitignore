@@ -13,3 +13,8 @@ android/local.properties
 *.jks
 *.apk
 *.aab
+ios/*.xcodeproj/
+ios/App/Info.plist
+ios/build/
+*.ipa
+*.p8
