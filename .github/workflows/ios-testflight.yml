@@ -1,0 +1,32 @@
+# يوقّع تطبيق الآيفون ويرفعه إلى App Store Connect (TestFlight) دون جهاز Mac. يُشغَّل يدوياً.
+# أسرار المستودع المطلوبة: APPLE_TEAM_ID و ASC_KEY_ID و ASC_ISSUER_ID و ASC_KEY_P8 (محتوى ملف .p8 كاملاً)
+name: iOS TestFlight
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Archive and upload
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          [ -n "$TEAM" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER" ] && [ -n "$P8" ] || { echo "::error::أضف الأسرار الأربعة أولاً"; exit 1; }
+          K=$RUNNER_TEMP/key.p8; printf '%s' "$P8" > $K
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath $K -authenticationKeyID $KEY_ID -authenticationKeyIssuerID $ISSUER"
+          which xcodegen || brew install -q xcodegen
+          (cd ios && xcodegen -q)
+          xcodebuild -project ios/Masalik.xcodeproj -scheme Masalik -configuration Release -destination 'generic/platform=iOS' -archivePath $RUNNER_TEMP/m.xcarchive DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }} $AUTH -quiet archive
+          cat > $RUNNER_TEMP/o.plist <<P
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>teamID</key><string>$TEAM</string><key>signingStyle</key><string>automatic</string></dict></plist>
+          P
+          xcodebuild -exportArchive -archivePath $RUNNER_TEMP/m.xcarchive -exportOptionsPlist $RUNNER_TEMP/o.plist -exportPath $RUNNER_TEMP/e $AUTH
+      - if: always()
+        run: rm -f $RUNNER_TEMP/key.p8

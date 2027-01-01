@@ -1,16 +1,17 @@
-# يبني تطبيق الآيفون ويفحصه على محاكي. النتيجة والصور في فرع ios-ci.
+# يبني تطبيق الآيفون ويفحصه على محاكي. النتيجة والصور في فرعي ios-ci-macos-26 وios-ci-macos-26-intel.
 name: iOS build and test
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['ios/**', '.github/workflows/ios.yml']
+    paths: ['ios/**', '!ios/README.md', '.github/workflows/ios.yml']
 permissions:
   contents: write
-concurrency: { group: ios, cancel-in-progress: true }
+concurrency: { group: 'ios-${{ github.sha }}' }
 jobs:
   test:
-    runs-on: macos-26
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-26-intel] } }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -18,5 +19,5 @@ jobs:
       - name: Publish results
         if: always()
         run: |
-          cd out && git init -q -b ios-ci && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "نتائج فحص iOS"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ios-ci
+          cd out && git init -q -b ios-ci-${{ matrix.os }} && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "نتائج فحص iOS"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ios-ci-${{ matrix.os }}
