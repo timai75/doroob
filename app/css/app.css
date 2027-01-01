@@ -70,3 +70,4 @@ p.ltr{display:block;width:fit-content}
 #signal b{font-size:88px;line-height:1}#signal p{font-size:20px;font-weight:700;margin:0}#signal div{display:flex;gap:10px}#signal button{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 20px;border-radius:14px;background:#333;color:#bbb;font-weight:600}#signal button.on{background:#555;color:#fff;box-shadow:0 0 0 3px #e0b000}#signal #sig-x{background:#c4161c;color:#fff;font-size:19px;min-height:64px;padding:0 36px}#signal small{max-width:320px;font-size:14px}
 @media(max-height:700px){body.nav #c-3d,body.nav #c-layers{display:none!important}}
 .row small.ltr{width:fit-content}
+@media(max-width:400px){#navbot{gap:8px;padding-inline:12px 10px}#navbot b{font-size:15px}#navbot .g{gap:4px 12px}}
