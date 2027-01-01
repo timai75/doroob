@@ -40,20 +40,26 @@ final class Ads: NSObject, BannerViewDelegate {
     }
     private func load() {
         guard let vc, wanted, !loaded, -tried.timeIntervalSinceNow > 60 else { return }
+        let width = vc.view.bounds.inset(by: vc.view.safeAreaInsets).width
+        guard width > 0 else { return }
         tried = Date()
         if ad == nil {
-            let b = BannerView(adSize: currentOrientationAnchoredAdaptiveBanner(width: vc.view.safeAreaLayoutGuide.layoutFrame.width))
+            let b = BannerView(adSize: currentOrientationAnchoredAdaptiveBanner(width: width))
             b.adUnitID = Bundle.main.object(forInfoDictionaryKey: "AdMobBannerID") as? String
             b.rootViewController = vc
             b.delegate = self
-            box.addArrangedSubview(b)
-            ad = b
+            ad = b // يُضاف إلى الشاشة بعد التحميل، فالصندوق المخفي بلا أبعاد
         }
         ad?.load(Request())
     }
     func show(_ on: Bool) { wanted = on; apply(); if on, started { load() } }
     private func apply() { box.isHidden = !(wanted && loaded) }
-    func bannerViewDidReceiveAd(_ b: BannerView) { loaded = true; apply() }
+    func bannerViewDidReceiveAd(_ b: BannerView) {
+        NSLog("MasalikAds loaded %@", NSCoder.string(for: b.adSize.size))
+        if b.superview == nil { box.addArrangedSubview(b) }
+        loaded = true
+        apply()
+    }
     func bannerView(_ b: BannerView, didFailToReceiveAdWithError e: Error) { NSLog("MasalikAds %@", e.localizedDescription) }
 
     var hasPrivacyOptions: Bool { ConsentInformation.shared.privacyOptionsRequirementStatus == .required }

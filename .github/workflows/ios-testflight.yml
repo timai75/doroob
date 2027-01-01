@@ -20,8 +20,7 @@ jobs:
           [ -n "$TEAM" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER" ] && [ -n "$P8" ] || { echo "::error::أضف الأسرار الأربعة أولاً"; exit 1; }
           K=$RUNNER_TEMP/key.p8; printf '%s' "$P8" > $K
           AUTH="-allowProvisioningUpdates -authenticationKeyPath $K -authenticationKeyID $KEY_ID -authenticationKeyIssuerID $ISSUER"
-          which xcodegen || brew install -q xcodegen
-          (cd ios && xcodegen -q)
+          bash ios/ci/generate.sh
           xcodebuild -project ios/Masalik.xcodeproj -scheme Masalik -configuration Release -destination 'generic/platform=iOS' -archivePath $RUNNER_TEMP/m.xcarchive DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }} $AUTH -quiet archive
           cat > $RUNNER_TEMP/o.plist <<P
           <?xml version="1.0" encoding="UTF-8"?>
