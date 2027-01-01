@@ -20,6 +20,7 @@ public class MainActivity extends Activity {
     private static final int LOC = 1, NOTIF = 2, PICK = 3, SAVE = 4;
     private WebView web;
     private FrameLayout root;
+    private Ads ads;
     private TextToSpeech tts;
     private volatile boolean ttsReady;
     private ValueCallback<Uri[]> picker;
@@ -29,10 +30,14 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(getColor(R.color.brand));
         root = new FrameLayout(this);
-        root.setBackgroundColor(getColor(R.color.brand));
-        setContentView(root);
-        root.setOnApplyWindowInsetsListener((v, in) -> {
+        page.addView(root, new LinearLayout.LayoutParams(-1, 0, 1));
+        ads = new Ads(this, page);
+        setContentView(page);
+        page.setOnApplyWindowInsetsListener((v, in) -> {
             if (Build.VERSION.SDK_INT >= 30) { android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()); v.setPadding(i.left, i.top, i.right, i.bottom); return WindowInsets.CONSUMED; }
             v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
             return in.consumeSystemWindowInsets();
@@ -125,7 +130,9 @@ public class MainActivity extends Activity {
         }
     }
     @Override public void onBackPressed() { web.evaluateJavascript("!!(window.__back&&window.__back())", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
-    @Override protected void onDestroy() { tts.shutdown(); web.destroy(); super.onDestroy(); }
+    @Override protected void onResume() { super.onResume(); ads.resume(); }
+    @Override protected void onPause() { ads.pause(); super.onPause(); }
+    @Override protected void onDestroy() { ads.destroy(); tts.shutdown(); web.destroy(); super.onDestroy(); }
     private void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
 
     /** ما لا يوفره WebView: الصوت، الحفظ، المشاركة، إبقاء الشاشة، والتسجيل في الخلفية. */
@@ -139,6 +146,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void saveFile(String name, String text) { runOnUiThread(() -> { pending = text; try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name), SAVE); } catch (ActivityNotFoundException e) { pending = null; toast("لا يوجد تطبيق ملفات"); } }); }
         @JavascriptInterface public void startTrack(boolean fresh) { if (fresh) TrackService.clear(MainActivity.this); runOnUiThread(MainActivity.this::track); }
         @JavascriptInterface public void stopTrack() { stopService(new Intent(MainActivity.this, TrackService.class)); }
+        @JavascriptInterface public void ads(boolean on) { runOnUiThread(() -> ads.show(on)); }
+        @JavascriptInterface public boolean adPrivacy() { return ads.hasPrivacyOptions(); }
+        @JavascriptInterface public void openAdPrivacy() { runOnUiThread(() -> ads.privacyOptions()); }
         @JavascriptInterface public String drainTrack() { return TrackService.drain(MainActivity.this); }
     }
 }

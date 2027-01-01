@@ -27,13 +27,14 @@ function rpc(op, args) {
 
 // ---------- أدوات عامة ----------
 let tt; function toast(m, ms = 3500) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, ms); }
+const syncAds = () => APP?.ads?.(!nav && view !== 'sos'); // لا إعلان أثناء الملاحة ولا في الطوارئ
 function panel(name, html, on = {}) {
-  view = name; const p = $('#panel'); p.hidden = false; p.classList.remove('min'); document.body.classList.add('open');
+  view = name; syncAds(); const p = $('#panel'); p.hidden = false; p.classList.remove('min'); document.body.classList.add('open');
   $('#body').innerHTML = html; $('#body').scrollTop = 0; $('#s-back').hidden = false; $('#s-menu').hidden = true;
   for (const [k, f] of Object.entries(on)) for (const el of document.querySelectorAll(`#body [data-a="${k}"]`)) el.addEventListener(el.matches('input') ? 'change' : 'click', e => f(el, e));
 }
 function close() {
-  view = null; pick = null; $('#panel').hidden = true; $('#panel').classList.remove('full'); document.body.classList.remove('open'); $('#s-back').hidden = true; $('#s-menu').hidden = false; $('#q').value = ''; $('#s-clear').hidden = true;
+  view = null; syncAds(); pick = null; $('#panel').hidden = true; $('#panel').classList.remove('full'); document.body.classList.remove('open'); $('#s-back').hidden = true; $('#s-menu').hidden = false; $('#q').value = ''; $('#s-clear').hidden = true;
   setPin(null); setCat(null); clearRoute(); stopMeasure();
 }
 const pad = () => innerWidth > 760 ? { top: 80, bottom: 60, left: 80, right: document.body.classList.contains('open') ? 470 : 80 } : { top: 90, bottom: document.body.classList.contains('open') ? innerHeight * .58 : 90, left: 50, right: 50 };
@@ -241,7 +242,7 @@ function startNav(r, sim) {
   if (!sim && !gps) { locate(true); return toast('انتظر تحديد موقعك ثم اضغط «ابدأ» مرة أخرى'); }
   if (!r.cum) { r.cum = [0]; for (let i = 1; i < r.coords.length; i++) r.cum.push(r.cum[i - 1] + hav(r.coords[i - 1], r.coords[i])); }
   nav = { r, sim, i: 0, d: 0, off: 0, said: new Set(), follow: true, x: 4, speed: 0, dest: r.track ? null : R.pts.at(-1), via: r.track ? [] : R.pts.slice(1, -1).map(w => ({ ...w })), t: performance.now() };
-  R.marks.forEach(m => m.remove()); R.marks = []; setData('alt', fc()); setData('route', segsFC(r)); hover(null); document.body.classList.add('nav'); document.body.classList.remove('open'); $('#navtop').hidden = $('#navbot').hidden = false; $('#panel').hidden = true;
+  R.marks.forEach(m => m.remove()); R.marks = []; setData('alt', fc()); setData('route', segsFC(r)); hover(null); document.body.classList.add('nav'); syncAds(); document.body.classList.remove('open'); $('#navtop').hidden = $('#navbot').hidden = false; $('#panel').hidden = true;
   awake(true); if (APP && opt.voice && !APP.canSpeak()) toast('لا يوجد صوت عربي على جهازك. نزّله من إعدادات تحويل النص إلى كلام.', 6000);
   if (!sim) { navigator.wakeLock?.request('screen').then(w => wake = w, () => { }); locate(true); navUpdate(gps.p, gps.speed); } else simTick();
 }
@@ -271,7 +272,7 @@ function navUpdate(p, speed) {
   if (left < 25) { toast('وصلت إلى وجهتك'); say('وصلت إلى وجهتك'); return stopNav(); }
   if (n.off > 4 && n.dest && !n.busy) { n.busy = true; const mode = n.r.mode ?? 'fast'; rpc('route', { points: [p, ...n.via.map(w => w.p), n.dest.p], vehicle: opt.vehicle, mode, avoid: { sand: opt.noSand, military: opt.noMil } }).then(r => { if (nav !== n) return; if (r.error) { n.busy = false; n.off = 0; return; } say('أُعيد حساب المسار'); toast('أُعيد حساب المسار'); const via = n.via; startNav(r, false); nav.via = via; }).catch(() => n.busy = false); }
 }
-function stopNav() { const n = nav; nav = null; wake?.release?.(); wake = null; hush(); awake(!!rec); document.body.classList.remove('nav'); $('#navtop').hidden = $('#navbot').hidden = true; $('#navbot').innerHTML = ''; map.easeTo({ pitch: opt.terrain ? 60 : 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } }); if (n.sim) { if (gps) drawMe(gps.p, gps.heading); else { me?.remove(); me = null; } } if (n.r.track) { setData('route', fc()); showTrips(); } else { routeForm(); R.res.length ? (calcMarks(), selectRoute(R.cur)) : calc(); } }
+function stopNav() { const n = nav; nav = null; wake?.release?.(); wake = null; hush(); awake(!!rec); document.body.classList.remove('nav'); syncAds(); $('#navtop').hidden = $('#navbot').hidden = true; $('#navbot').innerHTML = ''; map.easeTo({ pitch: opt.terrain ? 60 : 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } }); if (n.sim) { if (gps) drawMe(gps.p, gps.heading); else { me?.remove(); me = null; } } if (n.r.track) { setData('route', fc()); showTrips(); } else { routeForm(); R.res.length ? (calcMarks(), selectRoute(R.cur)) : calc(); } }
 const calcMarks = () => R.pts.forEach(w => { const e = document.createElement('div'); e.className = 'pin'; e.innerHTML = icon('pin'); R.marks.push(new ml.Marker({ element: e, anchor: 'bottom' }).setLngLat(w.p).addTo(map)); });
 
 // ---------- الموقع وتسجيل الرحلة ----------
@@ -341,9 +342,9 @@ function set3D(on) { opt.terrain = on; saveOpt(); $('#c-3d').classList.toggle('o
 // ---------- القائمة، الطوارئ، القياس، بلا شبكة ----------
 function showMenu() {
   const r = (a, i, t, s) => `<button class="row" data-a="${a}">${icon(i)}<span><b>${t}</b><small>${s}</small></span></button>`;
-  panel('menu', `<h2>دروب</h2><p class="mut">خرائط البر في المملكة</p>${r('trips', 'footprints', 'رحلاتي وأماكني', 'تسجيل، استيراد GPX، والرجوع على الأثر')}${r('off', 'download', 'خرائط بلا شبكة', 'نزّل منطقتك قبل الخروج')}${r('meas', 'ruler', 'قياس المسافة', 'بين نقاط على الخريطة')}${r('sos', 'sos', 'الطوارئ', 'أرقام النجدة وموقعك جاهز للإرسال')}${r('lay', 'layers', 'طبقات الخريطة', 'ليلي، قمر صناعي، ثلاثي الأبعاد')}
+  panel('menu', `<h2>دروب</h2><p class="mut">خرائط البر في المملكة</p>${r('trips', 'footprints', 'رحلاتي وأماكني', 'تسجيل، استيراد GPX، والرجوع على الأثر')}${r('off', 'download', 'خرائط بلا شبكة', 'نزّل منطقتك قبل الخروج')}${r('meas', 'ruler', 'قياس المسافة', 'بين نقاط على الخريطة')}${r('sos', 'sos', 'الطوارئ', 'أرقام النجدة وموقعك جاهز للإرسال')}${r('lay', 'layers', 'طبقات الخريطة', 'ليلي، قمر صناعي، ثلاثي الأبعاد')}${APP?.adPrivacy?.() ? r('adp', 'layers', 'خصوصية الإعلانات', 'غيّر موافقتك على الإعلانات المخصصة') : ''}
   <h3>سيارتي</h3><label class="tg"><span>مدى الخزان الممتلئ<small>لتنبيهك إذا طالت المسافة بين المحطات</small></span><input class="num" style="appearance:auto;width:90px;height:44px" type="number" inputmode="numeric" id="range" data-a="range" min="50" max="2000" value="${opt.range}"></label>${tg('voice', 'التوجيه الصوتي')}
-  <h3>عن البيانات</h3><p class="mut" style="font-size:14px">الطرق والمسارات والمعالم من OpenStreetMap عبر Overture Maps (إصدار 16 ديسمبر 2026)، والارتفاعات من AWS Terrain Tiles. رسمها متطوعون، وقد تكون ناقصة أو تغيّرت على الأرض. الخريطة لا تغني عن الحذر ومرافقة سيارة ثانية.</p>`, { trips: showTrips, off: showOffline, meas: startMeasure, sos: showSOS, lay: showLayers, range: e => { opt.range = Math.max(50, Math.min(2000, +e.value || 500)); saveOpt(); } });
+  <h3>عن البيانات</h3><p class="mut" style="font-size:14px">الطرق والمسارات والمعالم من OpenStreetMap عبر Overture Maps (إصدار 16 ديسمبر 2026)، والارتفاعات من AWS Terrain Tiles. رسمها متطوعون، وقد تكون ناقصة أو تغيّرت على الأرض. الخريطة لا تغني عن الحذر ومرافقة سيارة ثانية.</p>`, { trips: showTrips, off: showOffline, meas: startMeasure, sos: showSOS, lay: showLayers, adp: () => APP.openAdPrivacy(), range: e => { opt.range = Math.max(50, Math.min(2000, +e.value || 500)); saveOpt(); } });
   $('#l-voice').onchange = e => { opt.voice = e.target.checked; saveOpt(); };
 }
 function showSOS() {
