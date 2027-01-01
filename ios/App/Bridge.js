@@ -2,7 +2,7 @@
 (() => {
   const send = (...a) => webkit.messageHandlers.native.postMessage(a), ask = f => prompt('native:' + f);
   const N = { canSpeak: () => ask('canSpeak') === '1', adPrivacy: () => ask('adPrivacy') === '1', drainTrack: () => ask('drainTrack') || '[]' };
-  for (const f of ['speak', 'hush', 'keepAwake', 'copy', 'share', 'saveFile', 'startTrack', 'stopTrack', 'ads', 'openAdPrivacy']) N[f] = (...a) => send(f, ...a);
+  for (const f of ['speak', 'hush', 'keepAwake', 'copy', 'share', 'saveFile', 'startTrack', 'stopTrack', 'ads', 'openAdPrivacy', 'sms', 'signal']) N[f] = (...a) => send(f, ...a);
   window.DoroobNative = N;
   const W = new Map(); let id = 0;
   const geo = {

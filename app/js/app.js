@@ -1,6 +1,7 @@
-import { $, esc, hav, bearing, dirName, km, dur, clock, dec, dms, norm, parseCoords, sun, KV, gpx, parseTrack } from './util.js';
+import { $, esc, hav, bearing, dirName, km, dur, clock, dec, decTxt, dms, norm, parseCoords, sun, KV, gpx, parseTrack } from './util.js';
 import { icon } from './icons.js';
 import { makeStyle, addImages, KINDS } from './style.js';
+import { initSOS, SAFE_VIEWS, signalOn, stopSignal } from './sos.js';
 import { loadManifest, registerProtocols, elevation, getManifest } from './packs.js';
 
 const ml = window.maplibregl, IN_CLAUDE = !!window.claude || /claude/.test(location.hostname); // داخل صفحة Claude: لا GPS ولا صور خارجية
@@ -27,7 +28,7 @@ function rpc(op, args) {
 
 // ---------- أدوات عامة ----------
 let tt; function toast(m, ms = 3500) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, ms); }
-const syncAds = () => APP?.ads?.(!nav && view !== 'sos'); // لا إعلان أثناء الملاحة ولا في الطوارئ
+const syncAds = () => APP?.ads?.(!nav && !SAFE_VIEWS.includes(view)); // لا إعلان أثناء الملاحة ولا في الطوارئ
 function panel(name, html, on = {}) {
   view = name; syncAds(); const p = $('#panel'); p.hidden = false; p.classList.remove('min'); document.body.classList.add('open');
   $('#body').innerHTML = html; $('#body').scrollTop = 0; $('#s-back').hidden = false; $('#s-menu').hidden = true;
@@ -152,7 +153,10 @@ function savePlace(it) {
   }); $('#sv').focus();
 }
 async function share(it) {
-  const own = IN_CLAUDE ? '' : `\n${APP ? 'https://timai75.github.io/doroob/' : location.origin + location.pathname}#p=${it.p[1].toFixed(5)},${it.p[0].toFixed(5)}`, text = `${it.name}\n${dec(it.p)}\nhttps://maps.google.com/?q=${it.p[1].toFixed(5)},${it.p[0].toFixed(5)}${own}`;
+  const own = IN_CLAUDE ? '' : `\n${APP ? 'https://timai75.github.io/doroob/' : location.origin + location.pathname}#p=${it.p[1].toFixed(5)},${it.p[0].toFixed(5)}`, text = `${it.name}\n${decTxt(it.p)}\nhttps://maps.google.com/?q=${it.p[1].toFixed(5)},${it.p[0].toFixed(5)}${own}`;
+  return shareText(text);
+}
+async function shareText(text) {
   if (APP) return APP.share(text);
   if (navigator.share && !IN_CLAUDE) try { return await navigator.share({ text }); } catch (e) { if (e.name === 'AbortError') return; }
   copy(text);
@@ -214,12 +218,13 @@ function selectRoute(i) {
   const st = r.steps.map((x, j) => `<button class="row" data-a="step" data-i="${j}">${icon(x.icon)}<span>${esc(x.text)}</span>${x.dist > 30 ? `<em>${km(x.dist)}</em>` : ''}</button>`).join('');
   $('#res').innerHTML = R.res.map((x, j) => `<button class="opt ${j === i ? 'on' : ''}" data-a="opt" data-i="${j}"><div class="t"><b>${dur(x.summary.time)}</b><span>${km(x.summary.dist)}</span><em>${x.title}</em></div>${shareBar(x.summary)}<div class="key">${['paved', 'rough', 'track', 'gap'].filter(k => x.summary[k] > 20).map(k => `<span><i class="${k}"></i>${KTXT[k]} ${km(x.summary[k])}</span>`).join('')}</div></button>`).join('') + `
   <div class="btns"><button class="btn main" data-a="go">${icon(IN_CLAUDE ? 'play' : 'start')}${IN_CLAUDE ? 'محاكاة القيادة' : 'ابدأ'}</button>${IN_CLAUDE ? '' : `<button class="btn" data-a="sim">${icon('play')}محاكاة</button>`}<button class="btn" data-a="gpx">${icon('download')}GPX</button><button class="btn" data-a="keep">${icon('bookmark')}حفظ</button></div>
+  <button class="row" data-a="plan">${icon('flag')}<span><b>أرسل خطة الرحلة لأهلك</b><small>وجهتك وموعد عودتك ومتى يطلبون النجدة</small></span></button>
   ${W.map(w => `<div class="note">${icon(w[0])}<span>${w[1]}</span></div>`).join('')}
   <div class="facts"><div><small>صعود / نزول</small><b>${Math.round(s.up).toLocaleString('en')} / ${Math.round(s.down).toLocaleString('en')} م</b></div><div><small>رمال</small><b>${s.sand > 100 ? km(s.sand) : 'لا شيء مسجّل'}</b></div><div><small>محطات على الطريق</small><b>${f.list.length}</b></div><div><small>أطول مسافة بلا وقود</small><b>${km(f.gap)}</b></div></div>
   <h3>الارتفاع على طول الطريق</h3><svg class="elev" id="elev" role="img" aria-label="مخطط الارتفاع"></svg>
   ${f.list.length ? `<h3>محطات الوقود</h3>${f.list.slice(0, 12).map((x, j) => `<button class="row" data-a="fu" data-i="${j}">${dot('fuel')}<span><b>${esc(x.f.name)}</b><small>بعد ${km(x.at)} من الانطلاق</small></span></button>`).join('')}` : ''}
   ${avoidRows()}<h3>خطوات الطريق</h3>${st}<p class="mut" style="font-size:13px">الأوقات تقديرية حسب نوع الطريق والسطح والميل، ولا تشمل الزحام أو إغلاق الطرق.</p>`;
-  bindRes({ opt: e => selectRoute(+e.dataset.i), go: () => IN_CLAUDE ? startNav(r, true) : startNav(r, false), sim: () => startNav(r, true), gpx: () => saveFile(fname(R.pts.at(-1).name), gpx(R.pts.at(-1).name, r.coords, R.pts)), keep: () => { KV.set('tracks', [{ id: Date.now(), name: `${R.pts[0].name} إلى ${R.pts.at(-1).name}`, coords: r.coords, dist: s.dist, kind: 'route' }, ...tracks()]); toast('حُفظ المسار في «رحلاتي»'); }, step: e => fly(r.coords[r.steps[+e.dataset.i].i], 14), fu: e => fly(f.list[+e.dataset.i].f.p, 14) });
+  bindRes({ opt: e => selectRoute(+e.dataset.i), go: () => IN_CLAUDE ? startNav(r, true) : startNav(r, false), sim: () => startNav(r, true), gpx: () => saveFile(fname(R.pts.at(-1).name), gpx(R.pts.at(-1).name, r.coords, R.pts)), keep: () => { KV.set('tracks', [{ id: Date.now(), name: `${R.pts[0].name} إلى ${R.pts.at(-1).name}`, coords: r.coords, dist: s.dist, kind: 'route' }, ...tracks()]); toast('حُفظ المسار في «رحلاتي»'); }, plan: () => SOS.showPlan(() => { routeForm(); R.res.length ? (calcMarks(), selectRoute(R.cur)) : calc(); }), step: e => fly(r.coords[r.steps[+e.dataset.i].i], 14), fu: e => fly(f.list[+e.dataset.i].f.p, 14) });
   profile(r);
 }
 function bindRes(on = {}) { on = { sand: e => { opt.noSand = e.checked; saveOpt(); calc(); }, mil: e => { opt.noMil = e.checked; saveOpt(); calc(); }, ...on }; for (const el of document.querySelectorAll('#res [data-a]')) if (on[el.dataset.a]) el.addEventListener(el.matches('input') ? 'change' : 'click', () => on[el.dataset.a](el)); }
@@ -241,8 +246,9 @@ const say = t => { if (!opt.voice) return; if (APP) return APP.speak(t); if (!wi
 function startNav(r, sim) {
   if (!sim && !gps) { locate(true); return toast('انتظر تحديد موقعك ثم اضغط «ابدأ» مرة أخرى'); }
   if (!r.cum) { r.cum = [0]; for (let i = 1; i < r.coords.length; i++) r.cum.push(r.cum[i - 1] + hav(r.coords[i - 1], r.coords[i])); }
+  const sheet = nav && document.body.classList.contains('open'); // صفحة الطوارئ مفتوحة وأُعيد الحساب
   nav = { r, sim, i: 0, d: 0, off: 0, said: new Set(), follow: true, x: 4, speed: 0, dest: r.track ? null : R.pts.at(-1), via: r.track ? [] : R.pts.slice(1, -1).map(w => ({ ...w })), t: performance.now() };
-  R.marks.forEach(m => m.remove()); R.marks = []; setData('alt', fc()); setData('route', segsFC(r)); hover(null); document.body.classList.add('nav'); syncAds(); document.body.classList.remove('open'); $('#navtop').hidden = $('#navbot').hidden = false; $('#panel').hidden = true;
+  R.marks.forEach(m => m.remove()); R.marks = []; setData('alt', fc()); setData('route', segsFC(r)); hover(null); document.body.classList.add('nav'); syncAds(); if (!sheet) { document.body.classList.remove('open'); $('#panel').hidden = true; } $('#navtop').hidden = $('#navbot').hidden = false;
   awake(true); if (APP && opt.voice && !APP.canSpeak()) toast('لا يوجد صوت عربي على جهازك. نزّله من إعدادات تحويل النص إلى كلام.', 6000);
   if (!sim) { navigator.wakeLock?.request('screen').then(w => wake = w, () => { }); locate(true); navUpdate(gps.p, gps.speed); } else simTick();
 }
@@ -272,7 +278,7 @@ function navUpdate(p, speed) {
   if (left < 25) { toast('وصلت إلى وجهتك'); say('وصلت إلى وجهتك'); return stopNav(); }
   if (n.off > 4 && n.dest && !n.busy) { n.busy = true; const mode = n.r.mode ?? 'fast'; rpc('route', { points: [p, ...n.via.map(w => w.p), n.dest.p], vehicle: opt.vehicle, mode, avoid: { sand: opt.noSand, military: opt.noMil } }).then(r => { if (nav !== n) return; if (r.error) { n.busy = false; n.off = 0; return; } say('أُعيد حساب المسار'); toast('أُعيد حساب المسار'); const via = n.via; startNav(r, false); nav.via = via; }).catch(() => n.busy = false); }
 }
-function stopNav() { const n = nav; nav = null; wake?.release?.(); wake = null; hush(); awake(!!rec); document.body.classList.remove('nav'); syncAds(); $('#navtop').hidden = $('#navbot').hidden = true; $('#navbot').innerHTML = ''; map.easeTo({ pitch: opt.terrain ? 60 : 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } }); if (n.sim) { if (gps) drawMe(gps.p, gps.heading); else { me?.remove(); me = null; } } if (n.r.track) { setData('route', fc()); showTrips(); } else { routeForm(); R.res.length ? (calcMarks(), selectRoute(R.cur)) : calc(); } }
+function stopNav() { const n = nav, sos = document.body.classList.contains('open') && SAFE_VIEWS.includes(view); nav = null; wake?.release?.(); wake = null; hush(); awake(!!rec); document.body.classList.remove('nav'); syncAds(); $('#navtop').hidden = $('#navbot').hidden = true; $('#navbot').innerHTML = ''; map.easeTo({ pitch: opt.terrain ? 60 : 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } }); if (n.sim) { if (gps) drawMe(gps.p, gps.heading); else { me?.remove(); me = null; } } if (n.r.track) { setData('route', fc()); showTrips(); } else { routeForm(); R.res.length ? (calcMarks(), selectRoute(R.cur)) : calc(); } if (sos) SOS.showSOS(close); }
 const calcMarks = () => R.pts.forEach(w => { const e = document.createElement('div'); e.className = 'pin'; e.innerHTML = icon('pin'); R.marks.push(new ml.Marker({ element: e, anchor: 'bottom' }).setLngLat(w.p).addTo(map)); });
 
 // ---------- الموقع وتسجيل الرحلة ----------
@@ -342,17 +348,17 @@ function set3D(on) { opt.terrain = on; saveOpt(); $('#c-3d').classList.toggle('o
 // ---------- القائمة، الطوارئ، القياس، بلا شبكة ----------
 function showMenu() {
   const r = (a, i, t, s) => `<button class="row" data-a="${a}">${icon(i)}<span><b>${t}</b><small>${s}</small></span></button>`;
-  panel('menu', `<h2>مسالك البر</h2><p class="mut">خرائط البر في المملكة</p>${r('trips', 'footprints', 'رحلاتي وأماكني', 'تسجيل، استيراد GPX، والرجوع على الأثر')}${r('off', 'download', 'خرائط بلا شبكة', 'نزّل منطقتك قبل الخروج')}${r('meas', 'ruler', 'قياس المسافة', 'بين نقاط على الخريطة')}${r('sos', 'sos', 'الطوارئ', 'أرقام النجدة وموقعك جاهز للإرسال')}${r('lay', 'layers', 'طبقات الخريطة', 'ليلي، قمر صناعي، ثلاثي الأبعاد')}${APP?.adPrivacy?.() ? r('adp', 'layers', 'خصوصية الإعلانات', 'غيّر موافقتك على الإعلانات المخصصة') : ''}
+  panel('menu', `<h2>مسالك البر</h2><p class="mut">خرائط البر في المملكة</p>${r('trips', 'footprints', 'رحلاتي وأماكني', 'تسجيل، استيراد GPX، والرجوع على الأثر')}${r('off', 'download', 'خرائط بلا شبكة', 'نزّل منطقتك قبل الخروج')}${r('meas', 'ruler', 'قياس المسافة', 'بين نقاط على الخريطة')}${r('sos', 'sos', 'الطوارئ', 'إرسال موقعك، إشارة ضوء وصوت، وأرقام النجدة')}${r('plan', 'flag', 'خطة الرحلة', 'أخبر أهلك بوجهتك وموعد عودتك')}${r('lay', 'layers', 'طبقات الخريطة', 'ليلي، قمر صناعي، ثلاثي الأبعاد')}${APP?.adPrivacy?.() ? r('adp', 'layers', 'خصوصية الإعلانات', 'غيّر موافقتك على الإعلانات المخصصة') : ''}
   <h3>سيارتي</h3><label class="tg"><span>مدى الخزان الممتلئ<small>لتنبيهك إذا طالت المسافة بين المحطات</small></span><input class="num" style="appearance:auto;width:90px;height:44px" type="number" inputmode="numeric" id="range" data-a="range" min="50" max="2000" value="${opt.range}"></label>${tg('voice', 'التوجيه الصوتي')}
-  <h3>عن البيانات</h3><p class="mut" style="font-size:14px">الطرق والمسارات والمعالم من OpenStreetMap عبر Overture Maps (إصدار 16 ديسمبر 2026)، والارتفاعات من AWS Terrain Tiles. رسمها متطوعون، وقد تكون ناقصة أو تغيّرت على الأرض. الخريطة لا تغني عن الحذر ومرافقة سيارة ثانية.</p><p><a href="https://timai75.github.io/doroob/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></p>`, { trips: showTrips, off: showOffline, meas: startMeasure, sos: showSOS, lay: showLayers, adp: () => APP.openAdPrivacy(), range: e => { opt.range = Math.max(50, Math.min(2000, +e.value || 500)); saveOpt(); } });
+  <h3>عن البيانات</h3><p class="mut" style="font-size:14px">الطرق والمسارات والمعالم من OpenStreetMap عبر Overture Maps (إصدار 16 ديسمبر 2026)، والارتفاعات من AWS Terrain Tiles. رسمها متطوعون، وقد تكون ناقصة أو تغيّرت على الأرض. الخريطة لا تغني عن الحذر ومرافقة سيارة ثانية.</p><p><a href="https://timai75.github.io/doroob/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></p>`, { trips: showTrips, off: showOffline, meas: startMeasure, sos: () => SOS.showSOS(showMenu), plan: () => SOS.showPlan(showMenu), lay: showLayers, adp: () => APP.openAdPrivacy(), range: e => { opt.range = Math.max(50, Math.min(2000, +e.value || 500)); saveOpt(); } });
   $('#l-voice').onchange = e => { opt.voice = e.target.checked; saveOpt(); };
 }
-function showSOS() {
-  const p = gps?.p, t = p && `أحتاج مساعدة. موقعي: ${dec(p)}\nhttps://maps.google.com/?q=${p[1].toFixed(5)},${p[0].toFixed(5)}`;
-  panel('sos', `<h2>الطوارئ</h2>${p ? `<h3>موقعك (دقة ±${Math.round(gps.acc)} م)</h3><p class="big ltr">${dec(p)}</p><p class="ltr mut">${esc(dms(p))}</p><div class="btns"><a class="btn main" style="color:var(--on);text-decoration:none" href="sms:?&body=${encodeURIComponent(t)}">إرسال برسالة نصية</a><button class="btn" data-a="cp">${icon('copy')}نسخ</button></div>` : `<div class="note">${icon('locate')}<span>فعّل موقعك ليظهر هنا جاهزاً للإرسال.</span></div><div class="btns"><button class="btn main" data-a="loc">تحديد موقعي</button></div>`}
-  <h3>اتصل</h3><div class="sosn">${[['911', 'الطوارئ الموحد، في المناطق المشمولة'], ['997', 'الهلال الأحمر'], ['998', 'الدفاع المدني'], ['999', 'الشرطة'], ['996', 'أمن الطرق']].map(([n, d]) => `<a href="tel:${n}"><b>${n}</b>${d}</a>`).join('')}</div>
-  <h3>إذا تعطلت أو ضعت</h3><p>ابقَ عند السيارة، فهي أسهل رصداً من شخص يمشي.</p><p>أرسل إحداثياتك برسالة نصية، فقد تصل بإشارة لا تكفي لمكالمة.</p><p>قلّل الجهد نهاراً، واجلس في الظل، واشرب بانتظام.</p><p>ابتعد عن بطون الأودية إذا رأيت سحباً أو برقاً ولو كان بعيداً.</p>`, { cp: () => copy(t), loc: () => { locate(); const w = setInterval(() => { if (view !== 'sos') clearInterval(w); else if (gps) { clearInterval(w); showSOS(); } }, 700); } });
-}
+const SOS = initSOS({
+  APP, opt, saveOpt, panel, toast, copy, locate, shareText, sandbox: IN_CLAUDE, gps: () => gps, nav: () => !!nav, view: () => view, busy: () => !!(rec || nav),
+  pick: (t, cb) => { startPick(t, cb); pick.plan = true; },
+  leave: () => { if (!nav) return close(); view = null; $('#panel').hidden = true; document.body.classList.remove('open'); }, // أثناء الملاحة يبقى المسار
+  route: () => view === 'route' && R.res[R.cur] && { dest: R.pts.at(-1), from: R.pts[0], coords: R.res[R.cur].coords, sum: R.res[R.cur].summary },
+});
 let meas = null;
 function startMeasure() { close(); meas = []; map.getCanvas().style.cursor = 'crosshair'; panel('meas', `<h2 id="m-d">0 م</h2><p class="mut" id="m-b">اضغط على الخريطة لإضافة نقاط القياس.</p><div class="btns"><button class="btn" data-a="un">${icon('uturn')}تراجع</button><button class="btn" data-a="clr">${icon('trash')}مسح</button></div>`, { un: () => { meas.pop(); drawMeas(); }, clr: () => { meas = []; drawMeas(); } }); $('#panel').classList.add('min'); }
 function drawMeas() { const d = meas.reduce((a, p, i) => i ? a + hav(meas[i - 1], p) : 0, 0); setData('meas', fc([...(meas.length > 1 ? [line(meas)] : []), ...meas.map(p => point(p))])); $('#m-d').textContent = km(d); if (meas.length > 1) { const b = bearing(meas.at(-2), meas.at(-1)); $('#m-b').textContent = `اتجاه آخر ضلع: ${Math.round(b)}° ${dirName(b)}`; } }
@@ -385,12 +391,13 @@ function bindUI() {
   q.onfocus = () => { if (!q.value && !pick && !view) { const s = savedRows(); if (s) panel('recent', s, { item: e => choose(savedItems[+e.dataset.i]) }); } };
   $('#searchbar').onsubmit = e => { e.preventDefault(); clearTimeout(t); const r = q.value.trim() && search(q.value, map.getZoom() > 7 ? here() : null); if (r?.[0]) choose(r[0]); };
   $('#s-clear').onclick = () => { q.value = ''; $('#s-clear').hidden = true; q.focus(); }; $('#s-menu').onclick = showMenu; $('#s-dir').onclick = () => openRoute([null, view === 'place' && pin ? { name: q.value || dec(pin.getLngLat().toArray()), p: pin.getLngLat().toArray() } : null]);
-  $('#s-back').onclick = () => { if (pick && R.pts.some(Boolean)) { pick = null; R.pts = R.pts.filter((x, i, a) => x || a.length <= 2); routeForm(); if (R.pts.every(Boolean)) calc(); return; } if (view === 'trip') { setData('rec', fc()); return showTrips(); } if (['trips', 'off', 'sos', 'layers'].includes(view)) return showMenu(); close(); };
+  $('#s-back').onclick = () => { if (pick?.plan) { pick = null; return SOS.resumePlan(); } if (SAFE_VIEWS.includes(view)) return SOS.back(view); if (pick && R.pts.some(Boolean)) { pick = null; R.pts = R.pts.filter((x, i, a) => x || a.length <= 2); routeForm(); if (R.pts.every(Boolean)) calc(); return; } if (view === 'trip') { setData('rec', fc()); return showTrips(); } if (['trips', 'off', 'layers'].includes(view)) return showMenu(); close(); };
   $('#c-layers').onclick = showLayers; $('#c-in').onclick = () => map.zoomIn(); $('#c-out').onclick = () => map.zoomOut(); $('#c-compass').onclick = () => map.easeTo({ bearing: 0, pitch: opt.terrain ? 60 : 0 }); $('#c-3d').onclick = () => set3D(!opt.terrain);
   $('#c-loc').onclick = () => { if (nav) { nav.follow = true; return; } locate(); };
-  window.__back = () => { if (nav) stopNav(); else if (view) $('#s-back').click(); else return false; return true; }; // زر الرجوع في أندرويد
+  $('#c-sos').onclick = () => SOS.showSOS();
+  window.__back = () => { if (signalOn()) stopSignal(APP); else if (nav && !document.body.classList.contains('open')) stopNav(); else if (view) $('#s-back').click(); else return false; return true; }; // زر الرجوع في أندرويد
   const g = $('#grip'), P = $('#panel'); let y0, moved; g.onpointerdown = e => { y0 = e.clientY; moved = false; g.setPointerCapture(e.pointerId); }; g.onpointerup = e => { const d = e.clientY - y0, lv = P.classList.contains('full') ? 2 : P.classList.contains('min') ? 0 : 1, n = Math.abs(d) < 8 ? (lv === 2 ? 1 : lv + 1) : Math.max(0, Math.min(2, lv + (d < 0 ? 1 : -1))); P.classList.toggle('full', n === 2); P.classList.toggle('min', n === 0); };
-  addEventListener('keydown', e => { if (e.key === 'Escape' && view && !nav) close(); });
+  addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (signalOn()) stopSignal(APP); else if (view && !nav) close(); });
   let press; const tap = p => { if (nav) return; if (meas) { meas.push(p); return drawMeas(); } if (pick) return choose({ name: dec(p), kind: 'pin', p }); };
   map.on('click', e => {
     const p = e.lngLat.toArray(); if (nav || meas || pick) return tap(p); const box = [[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]], q = (...l) => map.queryRenderedFeatures(box, { layers: l.filter(x => map.getLayer(x)) })[0];
@@ -417,7 +424,7 @@ async function boot() {
     map = window.__map = new ml.Map({ container: 'map', style: makeStyle(opt.base, opt), ...(cam ? { center: [cam[0], cam[1]], zoom: cam[2] } : { bounds: KSA, fitBoundsOptions: { padding: 20 } }), maxBounds: [[26, 9], [64, 39]], minZoom: 4, maxZoom: 18, maxPitch: 75, attributionControl: false, pitch: opt.terrain ? 60 : 0 });
     map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-left'); map.addControl(new ml.ScaleControl({ maxWidth: 110 }), 'bottom-left'); map.once('idle', () => { const a = $('.maplibregl-ctrl-attrib'); a?.classList.remove('maplibregl-compact-show'); a?.removeAttribute('open'); });
     map.on('error', e => console.warn(e.error?.message ?? e)); map.on('styleimagemissing', () => addImages(map)); bindUI(); $('#c-3d').classList.toggle('on', opt.terrain);
-    map.once('style.load', () => { const b = $('#boot'); b.style.opacity = 0; setTimeout(() => b.remove(), 450); overlays(); drawSaved(); const r = KV.get('rec'); if (r?.coords?.length) { startRec(r); toast('استُؤنف تسجيل رحلتك'); } if (hash) showPlace({ name: 'موقع مُشارك', kind: 'pin', p: [+hash[2], +hash[1]] }, true); });
+    map.once('style.load', () => { const b = $('#boot'); b.style.opacity = 0; setTimeout(() => b.remove(), 450); overlays(); drawSaved(); const r = KV.get('rec'); if (r?.coords?.length) { startRec(r); toast('استُؤنف تسجيل رحلتك'); } if (hash) showPlace({ name: 'موقع مُشارك', kind: 'pin', p: [+hash[2], +hash[1]] }, true); else if (SOS.late()) toast('حان موعد عودتك. أخبر أهلك أنك بخير من «خطة الرحلة» في القائمة.', 9000); });
   } catch (e) { console.error(e); msg('تعذّر فتح الخريطة. تحقق من الاتصال ثم أعد تحميل الصفحة.'); }
 }
 boot();

@@ -16,6 +16,8 @@ try {
   while (__back()); $('#s-back').hidden || $('#s-back').click();
   __map.jumpTo({ center: [46.72, 24.63], zoom: 14 }); __map.easeTo({ pitch: 0, bearing: 0, duration: 0 }); let sat = 0; __map.on('data', e => { if (e.sourceId === 'sat' && e.tile) sat++; });
   $('#c-layers').click(); (await until(() => $('[data-a=base][data-k=sat]'))).click(); ok('satellite', await until(() => sat > 2, 90000), sat); while (__back()); await sleep(7000);
+  $('#c-sos').click(); ok('sos text', await until(() => $('#sos-p .big')), $('#sos-p')?.textContent); $('[data-a=sig]').click(); ok('signal', await until(() => $('#signal.lit'), 5000) && await until(() => !$('#signal').hidden && !$('#signal.lit'), 5000), 'audioSession ' + navigator.audioSession?.type); await sleep(6000); ok('signal off', __back() && $('#signal').hidden);
+  $('[data-a=ppl]').click(); $('#pn').value = 'تجربة'; $('#pp').value = '٠٥٠٠٠٠٠٠٠٠'; $('[data-a=add]').click(); ok('contact', (await until(() => $('[data-a=rm]')))); await sleep(4000); $('[data-a=rm]').click(); __back(); $('[data-a=plan]').click(); ok('plan', await until(() => $('#pl-back')?.value), $('#pl-back')?.value); await sleep(5000); while (__back());
   $('#s-menu').click(); $('[data-a=trips]').click(); (await until(() => $('[data-a=rec]'))).click(); await sleep(9000); ok('recording', $('#r-d').textContent !== '0 م', $('#r-d').textContent);
 } catch (e) { ok('script', false, e.stack || e); }
 ok('no errors', !errs.length, errs.join(' | '));

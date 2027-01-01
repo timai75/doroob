@@ -1,7 +1,7 @@
 // يحفظ التطبيق للعمل بلا شبكة. البيانات (packs/ وdata/) تُحفظ عند أول استخدام أو بالتنزيل المسبق.
-const SHELL = 'doroob-shell-v6', DATA = 'doroob-data-v1';
+const SHELL = 'doroob-shell-v7', DATA = 'doroob-data-v1';
 const FONTS = ['regular', 'bold', 'italic'].flatMap(f => [0, 1536, 64256, 64512, 65024].map(r => `vendor/fonts/${f}-${r}.bin`));
-const CORE = ['./', 'css/app.css', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.js', 'vendor/rtl-text.js', 'vendor/fonts/readex-pro-arabic-wght-normal.woff2', 'vendor/fonts/readex-pro-latin-wght-normal.woff2', 'js/app.js', 'js/packs.js', 'js/style.js', 'js/icons.js', 'js/util.js', 'js/router-worker.js', 'app.webmanifest', 'icon-192.png', ...FONTS];
+const CORE = ['./', 'css/app.css', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.js', 'vendor/rtl-text.js', 'vendor/fonts/readex-pro-arabic-wght-normal.woff2', 'vendor/fonts/readex-pro-latin-wght-normal.woff2', 'js/app.js', 'js/packs.js', 'js/style.js', 'js/icons.js', 'js/util.js', 'js/sos.js', 'js/router-worker.js', 'app.webmanifest', 'icon-192.png', ...FONTS];
 const BASE = ['data/manifest.json', 'data/search.json', 'data/regions.json', 'packs/m-0.bin', 'packs/d-0.bin'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   await (await caches.open(SHELL)).addAll(CORE.map(u => new Request(u, { cache: 'reload' }))); await (await caches.open(DATA)).addAll(BASE); await self.skipWaiting();

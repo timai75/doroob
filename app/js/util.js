@@ -8,9 +8,11 @@ export const km = m => m < 950 ? `${Math.max(0, Math.round(m / 10) * 10)} م` : 
 export const dur = s => { const m = Math.max(1, Math.round(s / 60)), h = Math.floor(m / 60); return h ? `${h} س${m % 60 ? ` ${m % 60} د` : ''}` : `${m} د`; };
 export const clock = d => `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'ص' : 'م'}`;
 export const dec = p => `${p[1].toFixed(5)}, ${p[0].toFixed(5)}`;
+export const decTxt = p => `\u200E${dec(p)}\u200E`; // داخل نص عربي: يمنع ظهور خط الطول قبل خط العرض
 export const dms = p => [[p[1], 'N', 'S'], [p[0], 'E', 'W']].map(([v, a, b]) => { let s = Math.round(Math.abs(v) * 36000); return `${Math.floor(s / 36000)}°${String(Math.floor(s / 600) % 60).padStart(2, '0')}'${((s % 600) / 10).toFixed(1).padStart(4, '0')}"${v < 0 ? b : a}`; }).join(' ');
 export const norm = t => t.toLowerCase().replace(/[ً-ْـٰ]/g, '').replace(/[إأآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export function parseCoords(q) {
+  q = q.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ''); // علامات اتجاه من نص منسوخ
   q = q.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/،/g, ',');
   let a, b, m = q.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || q.match(/[?&](?:q|query|ll|destination)=(-?\d+\.?\d*),\s*(-?\d+\.?\d*)/) || q.match(/^\s*(-?\d{1,2}(?:\.\d+)?)\s*°?\s*[NnشE]?\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*°?\s*[EeقN]?\s*$/);
   if (m) { a = +m[1]; b = +m[2]; }

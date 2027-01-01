@@ -14,7 +14,9 @@ Masalik Al Bar is a map for driving off-road in Saudi Arabia, where there is oft
 • Arabic voice guidance with rerouting
 • Record trips with the screen locked and follow your track back
 • Import GPX and KML, export GPX
-• Emergency page with your coordinates ready to text
+• SOS button: a ready-made text with your location for your emergency contacts (needs mobile signal)
+• Trip plan to send before you leave: destination, route and return time
+• SOS signal with flashing screen and siren
 
 No account needed. Trips and saved places stay on your device.
 

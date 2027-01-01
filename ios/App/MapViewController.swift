@@ -1,14 +1,16 @@
 import AVFoundation
+import MessageUI
 import UIKit
 import WebKit
 
-final class MapViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+final class MapViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, MFMessageComposeViewControllerDelegate {
     private var web: WKWebView!
     private let holder = UIView()
     private let loc = Location()
     private let voice = AVSpeechSynthesizer()
     private lazy var ads = Ads(self)
     private var lastCrash = Date.distantPast
+    private var oldBrightness: CGFloat?
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
     override func viewDidLoad() {
@@ -68,6 +70,8 @@ final class MapViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         case "copy": UIPasteboard.general.string = text
         case "share": sheet(UIActivityViewController(activityItems: [text], applicationActivities: nil))
         case "saveFile": if a.count > 2, let body = a[2] as? String { save(text, body) }
+        case "sms": if a.count > 2, let body = a[2] as? String { sms(text, body) }
+        case "signal": beacon(on)
         case "ads": ads.show(on)
         case "openAdPrivacy": ads.privacyOptions()
         default: break
@@ -95,6 +99,25 @@ final class MapViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         let url = FileManager.default.temporaryDirectory.appendingPathComponent((name as NSString).lastPathComponent)
         do { try Data(body.utf8).write(to: url) } catch { return note("تعذّر حفظ الملف") }
         sheet(UIDocumentPickerViewController(forExporting: [url], asCopy: true))
+    }
+    private func sms(_ nums: String, _ body: String) {
+        guard MFMessageComposeViewController.canSendText() else { return note("الرسائل غير متاحة على هذا الجهاز. استخدم «نسخ» أو «واتساب وغيره».") }
+        let m = MFMessageComposeViewController()
+        m.recipients = (try? JSONDecoder().decode([String].self, from: Data(nums.utf8))) ?? []
+        m.body = body
+        m.messageComposeDelegate = self
+        sheet(m)
+    }
+    func messageComposeViewController(_ c: MFMessageComposeViewController, didFinishWith r: MessageComposeResult) {
+        c.dismiss(animated: true) { if r == .failed { self.note("لم تُرسل الرسالة. ابحث عن إشارة أفضل ثم أعد المحاولة.") } }
+    }
+    /// أعلى سطوع أثناء إشارة الاستغاثة، وصوت لا يكتمه مفتاح الصامت.
+    private func beacon(_ on: Bool) {
+        if on {
+            if oldBrightness == nil { oldBrightness = UIScreen.main.brightness }
+            UIScreen.main.brightness = 1
+            try? AVAudioSession.sharedInstance().setCategory(.playback)
+        } else if let b = oldBrightness { UIScreen.main.brightness = b; oldBrightness = nil }
     }
     private func sheet(_ v: UIViewController) { if presentedViewController == nil { present(v, animated: true) } }
     private func note(_ t: String) { let a = UIAlertController(title: nil, message: t, preferredStyle: .alert); a.addAction(.init(title: "حسناً", style: .default)); sheet(a) }

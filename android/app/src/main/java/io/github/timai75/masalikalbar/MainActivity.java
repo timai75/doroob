@@ -28,6 +28,7 @@ public class MainActivity extends Activity {
     private String geoOrigin, pending;
     private boolean trackAfter, alive;
     private long lastCrash = -120_000;
+    private int oldVolume = -1;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -152,7 +153,20 @@ public class MainActivity extends Activity {
     }
     @Override protected void onResume() { super.onResume(); ads.resume(); }
     @Override protected void onPause() { ads.pause(); super.onPause(); }
+    @Override protected void onStop() { beacon(false); super.onStop(); }
     @Override protected void onDestroy() { ads.destroy(); root.removeAllViews(); tts.shutdown(); web.destroy(); super.onDestroy(); }
+    /** أعلى سطوع وصوت أثناء إشارة الاستغاثة، ثم إعادتهما كما كانا. */
+    private void beacon(boolean on) {
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.screenBrightness = on ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        getWindow().setAttributes(p);
+        android.media.AudioManager m = getSystemService(android.media.AudioManager.class);
+        int s = android.media.AudioManager.STREAM_MUSIC;
+        try {
+            if (on && oldVolume < 0) { oldVolume = m.getStreamVolume(s); m.setStreamVolume(s, m.getStreamMaxVolume(s), 0); }
+            else if (!on && oldVolume >= 0) { m.setStreamVolume(s, oldVolume, 0); oldVolume = -1; }
+        } catch (SecurityException ignored) { } // وضع عدم الإزعاج قد يمنع تغيير الصوت
+    }
     private void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
 
     /** ما لا يوفره WebView: الصوت، الحفظ، المشاركة، إبقاء الشاشة، والتسجيل في الخلفية. */
@@ -161,6 +175,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean canSpeak() { return ttsReady; }
         @JavascriptInterface public void hush() { tts.stop(); }
         @JavascriptInterface public void keepAwake(boolean on) { runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
+        @JavascriptInterface public void signal(boolean on) { runOnUiThread(() -> beacon(on)); }
+        @JavascriptInterface public void sms(String nums, String text) { runOnUiThread(() -> {
+            try {
+                org.json.JSONArray a = new org.json.JSONArray(nums);
+                StringBuilder to = new StringBuilder();
+                for (int i = 0; i < a.length(); i++) to.append(i == 0 ? "" : "samsung".equalsIgnoreCase(Build.MANUFACTURER) ? "," : ";").append(a.getString(i));
+                startActivity(new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(to.toString(), "+,;"))).putExtra("sms_body", text));
+            } catch (ActivityNotFoundException | org.json.JSONException e) { toast("لا يوجد تطبيق رسائل على هذا الجهاز"); }
+        }); }
         @JavascriptInterface public void copy(String t) { runOnUiThread(() -> getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("مسالك البر", t))); }
         @JavascriptInterface public void share(String t) { runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null))); }
         @JavascriptInterface public void saveFile(String name, String text) { runOnUiThread(() -> { pending = text; try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name), SAVE); } catch (ActivityNotFoundException e) { pending = null; toast("لا يوجد تطبيق ملفات"); } }); }
